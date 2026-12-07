@@ -1,0 +1,15 @@
+// {{ ansible_managed }}
+
+// --- Alloy global config ---
+
+logging {
+  level = "warn"
+}
+
+// --- Loki ---
+
+loki.write "default" {
+  endpoint {
+    url = "{{ alloy_loki_endpoint }}"
+  }
+}

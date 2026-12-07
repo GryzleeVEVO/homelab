@@ -1,0 +1,28 @@
+// {{ ansible_managed }}
+
+// --- Journal ---
+loki.source.journal "journal_logs" {
+  relabel_rules = loki.relabel.journal_relabel.rules
+  forward_to    = [loki.process.journal_static_labels.receiver]
+}
+
+loki.relabel "journal_relabel" {
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "service_name"
+    regex         = "(.+?)(?:\\.service)?$"
+    replacement   = "$1"
+  }
+
+  forward_to = []
+}
+
+loki.process "journal_static_labels" {
+  stage.static_labels {
+    values = {
+      job = "journal",
+    }
+  }
+
+  forward_to = [loki.process.static_labels.receiver]
+}

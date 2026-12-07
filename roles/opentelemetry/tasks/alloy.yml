@@ -1,8 +1,52 @@
 ---
 # noqa: var-naming[no-role-prefix]
-- name: Render alloy config into variable
+# Config files go in before the Alloy role runs: it starts Alloy and checks it
+# responds, so the config must already be there on a fresh install
+- name: Select Alloy config files
   ansible.builtin.set_fact:
-    alloy_config: "{{ lookup('template', './templates/config.alloy.j2') }}"
+    opentelemetry_alloy_files: >-
+      {{
+        ['00-config.alloy', '90-static-labels.alloy']
+        + (['10-docker.alloy', '20-docker-parse.alloy'] if alloy_monitor_services.docker is defined else [])
+        + (['30-journal.alloy'] if alloy_monitor_services.journal is defined else [])
+      }}
+
+- name: Create Alloy config directory
+  ansible.builtin.file:
+    path: /etc/alloy
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Template Alloy config files
+  ansible.builtin.template:
+    src: "alloy/{{ item }}.j2"
+    dest: "/etc/alloy/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ opentelemetry_alloy_files }}"
+  notify: restart alloy
+
+- name: Find Alloy config files
+  ansible.builtin.find:
+    paths: /etc/alloy
+    patterns: "*.alloy"
+  register: opentelemetry_alloy_existing
+
+# Covers disabled pipelines and the old single config.alloy
+- name: Remove unmanaged Alloy config files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{
+      opentelemetry_alloy_existing.files | map(attribute='path')
+      | reject('in', opentelemetry_alloy_files | map('regex_replace', '^', '/etc/alloy/'))
+      | list
+    }}
+  notify: restart alloy
 
 - name: Install Alloy using official role
   ansible.builtin.import_role:

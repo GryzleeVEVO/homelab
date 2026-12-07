@@ -1,0 +1,70 @@
+// {{ ansible_managed }}
+
+// --- Docker log parsing ---
+//
+// Per app: join multi-line entries, then extract `level` from a known position.
+// `level` is sent as structured metadata; Loki normalises it (INF, Warning,
+// WRN... -> info, warn...) and uses it as `detected_level`.
+//
+// Apps not matched here get no `level`; Loki guesses from the text instead.
+loki.process "docker_parse" {
+
+  // .NET apps
+
+  // *arrs: [Info] ...
+  stage.match {
+    selector = `{service_name=~"radarr|sonarr|lidarr|prowlarr"}`
+
+    stage.multiline {
+      firstline     = `^\[(Trace|Debug|Info|Warn|Error|Fatal)\]`
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\[(?P<level>[A-Za-z]+)\]`
+    }
+  }
+
+  // Jellyfin: [15:41:34] [INF] ...
+  stage.match {
+    selector = `{service_name="jellyfin"}`
+
+    stage.multiline {
+      firstline     = `^\[\d{2}:\d{2}:\d{2}\] \[[A-Z]{3}\]`
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\[[\d:]+\] \[(?P<level>[A-Z]{3})\]`
+    }
+  }
+
+  // Flaresolverr: 2026-12-04 09:10:54 ERROR ...
+  stage.match {
+    selector = `{service_name="flaresolverr"}`
+
+    stage.multiline {
+      firstline     = `^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} `
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\S+ \S+ (?P<level>[A-Z]+)`
+    }
+  }
+
+  // logfmt: level=warn msg="..."
+  stage.match {
+    selector = `{service_name=~"grafana|loki|prometheus|navidrome"}`
+
+    stage.logfmt {
+      mapping = { "level" = "" }
+    }
+  }
+
+  stage.structured_metadata {
+    values = { "level" = "" }
+  }
+
+  forward_to = [loki.process.static_labels.receiver]
+}

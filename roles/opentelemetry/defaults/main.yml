@@ -1,0 +1,3 @@
+---
+# noqa: var-naming[no-role-prefix]
+alloy_docker_host: unix:///var/run/docker.sock

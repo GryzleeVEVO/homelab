@@ -1,4 +1,6 @@
 ---
 # noqa: var-naming[no-role-prefix]
 alloy_env_file_vars:
+  # Alloy loads every *.alloy file in this directory as a single config
+  CONFIG_FILE: /etc/alloy
   CUSTOM_ARGS: --server.http.listen-addr=0.0.0.0:12345
