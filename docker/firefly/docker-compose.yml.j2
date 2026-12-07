@@ -1,0 +1,64 @@
+x-healthcheck: &healthcheck
+  start_period: 10s
+  interval: 30s
+  timeout: 10s
+  retries: 3
+
+services:
+  firefly:
+    image: fireflyiii/core:{{ version_tags.firefly }}
+    container_name: firefly
+    restart: unless-stopped
+    ports:
+      - 8300:8080
+    environment:
+      APP_KEY: "{{ firefly_app_key }}"
+      STATIC_CRON_TOKEN: "{{ firefly_static_cron_token }}"
+      APP_URL: http://192.168.1.13:8300
+      TRUSTED_PROXIES: "**"
+      TZ: Europe/Madrid
+      DEFAULT_LANGUAGE: es_ES
+      DEFAULT_LOCALE: equal
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /var/www/html/storage/database/database.sqlite
+    volumes:
+      - firefly-db:/var/www/html/storage/database
+      - firefly-upload:/var/www/html/storage/upload
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+
+  firefly-cron:
+    image: alpine:3
+    container_name: firefly-cron
+    restart: unless-stopped
+    init: true
+    environment:
+      STATIC_CRON_TOKEN: "{{ firefly_static_cron_token }}"
+      TZ: Europe/Madrid
+    command: ["sh", "-c", "apk add tzdata && \
+      (ln -s /usr/share/zoneinfo/$$TZ /etc/localtime || true) && \
+      echo \"0 3 * * * wget -qO- http://firefly:8080/api/v1/cron/$$STATIC_CRON_TOKEN;echo\" \
+      | crontab - && \
+      exec crond -f -L /dev/stdout"]
+    depends_on:
+      - firefly
+
+  firefly-importer:
+    image: localhost:5000/firefly-importer:{{ version_tags.firefly_importer }}
+    container_name: firefly-importer
+    restart: unless-stopped
+    ports:
+      - 8310:8090
+    environment:
+      FIREFLY_URL: http://firefly:8080
+      TZ: Europe/Madrid
+    volumes:
+      - firefly-importer-data:/data
+    depends_on:
+      - firefly
+
+volumes:
+  firefly-db:
+  firefly-upload:
+  firefly-importer-data:
