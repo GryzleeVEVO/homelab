@@ -13,6 +13,10 @@ argument_specs:
             description: Share name
             type: str
             required: true
+          path:
+            description: Directory to share.
+            type: path
+            required: true
           readonly:
             description: Make the share read only.
             type: bool
