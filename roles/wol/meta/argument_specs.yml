@@ -3,11 +3,15 @@ argument_specs:
   main:
     short_description: Enable and set up Wake-on-LAN.
     options:
-      alloy_monitor_services:
-        description: List of services to monitor
-        type: dict
-        required: true
-      alloy_loki_endpoint:
-        description: Loki API endpoint
+      wol_interface:
+        description: Name of the interface on which to enable Wake-on-LAN.
         type: str
         required: true
+      wol_remote_user:
+        description: User allowed to shut down and suspend the host without a password.
+        type: str
+        required: false
+      wol_alx:
+        description: Install the patched alx-wol kernel module for Atheros/Killer NICs.
+        type: bool
+        required: false
