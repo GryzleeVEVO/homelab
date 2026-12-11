@@ -3,7 +3,9 @@
   ansible.builtin.file:
     path: "/opt/{{ service }}"
     state: directory
-    mode: "0755"
+    owner: root
+    group: root
+    mode: "0700"
 
 - name: List templated files
   delegate_to: localhost
