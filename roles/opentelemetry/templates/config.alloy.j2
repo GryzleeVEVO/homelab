@@ -30,14 +30,14 @@ loki.process "static_labels" {
 
 // Get logs
 loki.source.docker "docker_logs" {
-  host = "unix:///var/run/docker.sock"
+  host = "tcp://127.0.0.1:2375"
   targets = discovery.relabel.docker_labels.output
   forward_to = [loki.process.static_labels.receiver]
 }
 
 // Get container metadata
 discovery.docker "containers" {
-  host = "unix:///var/run/docker.sock"
+  host = "tcp://127.0.0.1:2375"
   refresh_interval = "30s"
 }
 

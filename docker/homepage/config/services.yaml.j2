@@ -6,6 +6,7 @@
         href: {{ homepage_services.jellyfin.url }}
         description: Stream movies and shows
         container: jellyfin
+        server: my-docker
         widget:
             type: jellyfin
             url: {{ homepage_services.jellyfin.url }}
@@ -25,6 +26,7 @@
         href: {{ homepage_services.navidrome.url }}
         description: Stream music
         container: navidrome
+        server: my-docker
         widget:
             type: navidrome
             url: {{ homepage_services.navidrome.url }}
@@ -48,6 +50,7 @@
         href: {{ homepage_services.immich.url }}
         description: Image and video manager
         container: immich
+        server: my-docker
 {% endif %}
 
 {% if "nextcloud" in homepage_services %}
@@ -56,6 +59,7 @@
         href: {{ homepage_services.nextcloud.url }}
         description: Cloud storage
         container: nextcloud
+        server: my-docker
 {% endif %}
 
 - Monitoring and observability:
@@ -65,6 +69,7 @@
         href: {{ homepage_services.grafana.url }}
         description: Visualize metrics, traces and logs
         container: grafana
+        server: my-docker
         widget:
             type: grafana
             version: 2
@@ -80,6 +85,7 @@
         href: {{ homepage_services.prometheus.url }}
         description: Time-series database for metrics
         container: prometheus
+        server: my-docker
 {% endif %}
 
 {% if "loki" in homepage_services %}
@@ -88,6 +94,7 @@
         href: {{ homepage_services.loki.url }}
         description: Database for logs
         container: loki
+        server: my-docker
 {% endif %}
 
 {% if "alloy" in homepage_services %}
@@ -106,6 +113,7 @@
         href: {{ homepage_services.radarr.url }}
         description: Search and download new movies
         container: radarr
+        server: my-docker
         widget:
             type: radarr
             url: {{ homepage_services.radarr.url }}
@@ -119,6 +127,7 @@
         href: {{ homepage_services.sonarr.url }}
         description: Search and download new shows
         container: sonarr
+        server: my-docker
         widget:
             type: sonarr
             url: {{ homepage_services.sonarr.url }}
@@ -132,6 +141,7 @@
         href: {{ homepage_services.lidarr.url }}
         description: Search and download new songs
         container: lidarr
+        server: my-docker
         widget:
             type: lidarr
             url: {{ homepage_services.lidarr.url }}
@@ -144,6 +154,7 @@
         href: {{ homepage_services.prowlarr.url }}
         description: Indexer manager for the *arr stack
         container: prowlarr
+        server: my-docker
         widget:
             type: prowlarr
             url: {{ homepage_services.prowlarr.url }}
@@ -156,6 +167,7 @@
         href: {{ homepage_services.qbittorrent.url }}
         description: Bittorrent client
         container: qbittorrent
+        server: my-docker
         widget:
             type: qbittorrent
             url: {{ homepage_services.qbittorrent.url }}
@@ -180,6 +192,7 @@
         href: {{ homepage_services.pihole.url }}
         description: Ad-blocking DNS server
         container: pihole
+        server: my-docker
 {% endif %}
 
 {% if "docker_registry" in homepage_services %}
@@ -188,6 +201,7 @@
         href: {{ homepage_services.docker_registry.url }}
         description: Web UI for local Docker registries
         container: registry-ui
+        server: my-docker
 {% endif %}
 
 {% if "router" in homepage_services %}

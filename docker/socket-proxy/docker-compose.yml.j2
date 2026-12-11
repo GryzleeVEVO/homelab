@@ -1,0 +1,28 @@
+services:
+  socket-proxy:
+    image: lscr.io/linuxserver/socket-proxy:{{ version_tags.socket_proxy }}
+    container_name: socket-proxy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run
+    ports:
+      - 127.0.0.1:2375:2375
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      CONTAINERS: 1
+      ALLOW_LOGS: 1
+      NETWORKS: 1
+      EVENTS: 1
+      PING: 1
+      VERSION: 1
+      POST: 0
+    networks:
+      - default
+      - socket-proxy
+
+networks:
+  socket-proxy:
+    name: socket-proxy
+    internal: true
