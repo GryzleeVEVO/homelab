@@ -28,7 +28,7 @@
   ansible.builtin.file:
     path: "/etc/wireguard/clients/{{ client.name }}/{{ client.name }}_{{ item }}.key"
     state: absent
-  loop: [private, public]
+  loop: [private, public, psk]
   when: >-
     (rotate_all | default(false) | bool)
     or (rotate_server | default(false) | bool)
@@ -52,6 +52,14 @@
             > /etc/wireguard/clients/{{ client.name }}/{{ client.name }}_public.key
         creates: /etc/wireguard/clients/{{ client.name }}/{{ client.name }}_public.key
 
+    - name: Generate preshared key
+      ansible.builtin.shell:
+        cmd: |
+          umask 0077
+          wg genpsk > /etc/wireguard/clients/{{ client.name }}/{{ client.name }}_psk.key
+        creates: /etc/wireguard/clients/{{ client.name }}/{{ client.name }}_psk.key
+      no_log: true
+
     - name: Read private key
       ansible.builtin.command:
         cmd: cat /etc/wireguard/clients/{{ client.name }}/{{ client.name }}_private.key
@@ -65,10 +73,19 @@
       register: wireguard_client_public_key_out
       changed_when: false
 
+    - name: Read preshared key
+      ansible.builtin.command:
+        cmd: cat /etc/wireguard/clients/{{ client.name }}/{{ client.name }}_psk.key
+      register: wireguard_client_psk_out
+      changed_when: false
+      no_log: true
+
     - name: Store client keys
       ansible.builtin.set_fact:
         wireguard_client_private_key: "{{ wireguard_client_private_key_out.stdout }}"
         wireguard_client_public_key: "{{ wireguard_client_public_key_out.stdout }}"
+        wireguard_client_psk: "{{ wireguard_client_psk_out.stdout }}"
+      no_log: true
 
 - name: Generate client config
   ansible.builtin.template:
@@ -77,6 +94,7 @@
     mode: "0600"
 
 - name: Append new peer to server file
+  no_log: true
   ansible.builtin.blockinfile:
     path: /etc/wireguard/wg0.conf
     marker: "# {{ client.name }} {mark}"
@@ -84,6 +102,7 @@
     content: |
       [Peer]
       PublicKey = {{ wireguard_client_public_key }}
+      PresharedKey = {{ wireguard_client_psk }}
       AllowedIPs = {{ client.ip }}
   notify: Enable and restart Wireguard interface
 

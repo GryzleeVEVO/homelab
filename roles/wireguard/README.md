@@ -34,7 +34,8 @@ The following optional variables are available:
 
 - `rotate_server` (Optional): Rotate the key pairs from local peer before
     generating the configuration.
-- `rotate_all` (Optional): Rotate the key pairs for all remote peers.
+- `rotate_all` (Optional): Rotate the key pairs and preshared keys for all
+    remote peers.
 - `rotate_clients` (Optional): Rotate the specified clients from a
     comma-separated list. E.g. `rotate_clients: laptop,phone`
 
