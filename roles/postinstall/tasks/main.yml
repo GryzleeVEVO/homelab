@@ -1,0 +1,61 @@
+---
+- name: Set up base system
+  tags: setup
+  block:
+    - name: Update repositories and upgrade system
+      ansible.builtin.apt:
+        upgrade: true
+        update_cache: true
+
+    - name: Install basic packages
+      ansible.builtin.apt:
+        name: "{{ base_packages }}"
+        state: present
+
+    - name: Check if changing the hostname is needed
+      ansible.builtin.set_fact:
+        postinstall_change_hostname: "{{ hostname is defined and hostname != ansible_facts.hostname }}"
+
+    - name: Change hostname from default
+      when: postinstall_change_hostname
+      block:
+        - name: Set hostname facts
+          ansible.builtin.set_fact:
+            postinstall_fqdn: "{{ hostname }}{{ ('.' ~ ansible_facts.domain) if ansible_facts.domain else '' }}"
+
+        - name: Show new hostname
+          ansible.builtin.debug:
+            msg:
+              - "Changing hostname from {{ ansible_facts.hostname }} to {{ hostname }}"
+              - "Changing FQDN from {{ ansible_facts.fqdn }} to {{ postinstall_fqdn }}"
+
+        - name: Change hostname
+          ansible.builtin.hostname:
+            name: "{{ hostname }}"
+
+        - name: Replace old hostname with new hostname in /etc/hosts
+          ansible.builtin.lineinfile:
+            path: /etc/hosts
+            regexp: "^127\\.0\\.1\\.1\\s+"
+            line: "127.0.1.1\t{{ postinstall_fqdn }}\t{{ hostname }}"
+
+- name: Create service account with locked password
+  ansible.builtin.user:
+    name: "{{ service_account }}"
+    comment: Agent service account
+    shell: /bin/bash
+    password: "!"
+    password_lock: true
+    create_home: true
+    groups: []
+
+- name: Allow passwordless sudo
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/{{ service_account }}
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
+    content: |
+      # Managed by Ansible
+      {{ service_account }} ALL=(ALL:ALL) NOPASSWD: ALL

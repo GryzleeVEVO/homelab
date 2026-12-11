@@ -13,46 +13,9 @@
   hosts: all
   become: true
   tasks:
-    - name: Update repositories and upgrade system
-      ansible.builtin.apt:
-        upgrade: true
-        update_cache: true
-      tags: setup
-
-    - name: Install basic packages
-      ansible.builtin.apt:
-        name: "{{ base_packages }}"
-        state: present
-      tags: setup
-
-    - name: Check if changing the hostname is needed
-      ansible.builtin.set_fact:
-        change_hostname: "{{ hostname is defined and hostname != ansible_facts.hostname }}"
-      tags: setup
-
-    - name: Change hostname from default
-      when: change_hostname
-      tags: setup
-      block:
-        - name: Set hostname facts
-          ansible.builtin.set_fact:
-            fqdn: "{{ hostname }}{{ ('.' ~ ansible_facts.domain) if ansible_facts.domain else '' }}"
-
-        - name: Show new hostname
-          ansible.builtin.debug:
-            msg:
-              - "Changing hostname from {{ ansible_facts.hostname }} to {{ hostname }}"
-              - "Changing FQDN from {{ ansible_facts.fqdn }} to {{ fqdn }}"
-
-        - name: Change hostname
-          ansible.builtin.hostname:
-            name: "{{ hostname }}"
-
-        - name: Replace old hostname with new hostname in /etc/hosts
-          ansible.builtin.lineinfile:
-            path: /etc/hosts
-            regexp: "^127\\.0\\.1\\.1\\s+"
-            line: "127.0.1.1\t{{ fqdn }}\t{{ hostname }}"
+    - name: Set up base system and service account
+      ansible.builtin.import_role:
+        name: postinstall
 
     - name: Install unattended-upgrades
       ansible.builtin.import_role:
