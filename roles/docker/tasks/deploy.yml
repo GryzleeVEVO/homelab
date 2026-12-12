@@ -65,7 +65,7 @@
   ansible.builtin.template:
     src: "{{ item.path }}"
     dest: "/opt/{{ service }}/{{ (item.path | relpath(playbook_dir + '/docker/' + service)) | regex_replace('\\.j2$', '') }}"
-    mode: "0644"
+    mode: "{{ '0600' if item.path | basename == 'docker-compose.yml.j2' else '0644' }}"
   loop: "{{ docker_deploy_template_files.files }}"
   loop_control:
     label: "{{ item.path | basename }}"
