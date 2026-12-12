@@ -7,7 +7,7 @@ argument_specs:
         description: Dictionary of shares to create.
         type: list
         elements: dict
-        required: true
+        required: false
         options:
           name:
             description: Share name
