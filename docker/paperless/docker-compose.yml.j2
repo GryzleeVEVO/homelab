@@ -19,12 +19,15 @@ services:
       - media:/usr/src/paperless/media
       - ./export:/usr/src/paperless/export
       - ./consume:/usr/src/paperless/consume
+    secrets:
+      - pg_password
+      - secret_key
     environment:
       PAPERLESS_REDIS: redis://broker:6379
       PAPERLESS_DBHOST: db
       PAPERLESS_DBENGINE: postgresql
-      PAPERLESS_DBPASS: "{{ paperless_pg_password }}"
-      PAPERLESS_SECRET_KEY: "{{ paperless_secret_key }}"
+      PAPERLESS_DBPASS_FILE: /run/secrets/pg_password
+      PAPERLESS_SECRET_KEY_FILE: /run/secrets/secret_key
       PAPERLESS_TIME_ZONE: Europe/Madrid
       PAPERLESS_OCR_LANGUAGE: spa
       USERMAP_UID: 1000
@@ -46,10 +49,18 @@ services:
     restart: unless-stopped
     volumes:
       - pgdata:/var/lib/postgresql
+    secrets:
+      - pg_password
     environment:
       POSTGRES_DB: paperless
       POSTGRES_USER: paperless
-      POSTGRES_PASSWORD: "{{ paperless_pg_password }}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password
+  secret_key:
+    file: ./secrets/secret_key
 
 volumes:
   data:

@@ -11,9 +11,12 @@ services:
     restart: unless-stopped
     ports:
       - 8300:8080
+    secrets:
+      - app_key
+      - static_cron_token
     environment:
-      APP_KEY: "{{ firefly_app_key }}"
-      STATIC_CRON_TOKEN: "{{ firefly_static_cron_token }}"
+      APP_KEY_FILE: /run/secrets/app_key
+      STATIC_CRON_TOKEN_FILE: /run/secrets/static_cron_token
       APP_URL: http://192.168.1.13:8300
       TRUSTED_PROXIES: "**"
       TZ: Europe/Madrid
@@ -33,12 +36,13 @@ services:
     container_name: firefly-cron
     restart: unless-stopped
     init: true
+    secrets:
+      - static_cron_token
     environment:
-      STATIC_CRON_TOKEN: "{{ firefly_static_cron_token }}"
       TZ: Europe/Madrid
     command: ["sh", "-c", "apk add tzdata && \
       (ln -s /usr/share/zoneinfo/$$TZ /etc/localtime || true) && \
-      echo \"0 3 * * * wget -qO- http://firefly:8080/api/v1/cron/$$STATIC_CRON_TOKEN;echo\" \
+      echo \"0 3 * * * wget -qO- http://firefly:8080/api/v1/cron/$$(cat /run/secrets/static_cron_token);echo\" \
       | crontab - && \
       exec crond -f -L /dev/stdout"]
     depends_on:
@@ -57,6 +61,12 @@ services:
       - firefly-importer-data:/data
     depends_on:
       - firefly
+
+secrets:
+  app_key:
+    file: ./secrets/app_key
+  static_cron_token:
+    file: ./secrets/static_cron_token
 
 volumes:
   firefly-db:

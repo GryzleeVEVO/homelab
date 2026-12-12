@@ -5,9 +5,11 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_HOST: db
-      POSTGRES_PASSWORD: "{{ nextcloud_pg_password }}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
       POSTGRES_DB: nextcloud
       POSTGRES_USER: nextcloud
+    secrets:
+      - pg_password
     ports:
       - 8200:80
     volumes:
@@ -20,8 +22,10 @@ services:
     container_name: nextcloud-db
     image: postgres:18
     restart: unless-stopped
+    secrets:
+      - pg_password
     environment:
-      POSTGRES_PASSWORD: "{{ nextcloud_pg_password }}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
       POSTGRES_DB: nextcloud
       POSTGRES_USER: nextcloud
     volumes:
@@ -31,6 +35,10 @@ services:
     container_name: nextcloud-redis
     image: redis:alpine
     restart: unless-stopped
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password
 
 volumes:
   nextcloud:

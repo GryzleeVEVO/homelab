@@ -12,9 +12,12 @@ services:
     restart: unless-stopped
     environment:
       GF_LOG_LEVEL: "warn"
-{% for k, v in grafana_env.items() %}
+      GF_SMTP_PASSWORD__FILE: /run/secrets/smtp_password
+{% for k, v in grafana_env.items() if k != 'GF_SMTP_PASSWORD' %}
       {{ k }}: {{ v }}
 {% endfor %}
+    secrets:
+      - smtp_password
     ports:
       - 3000:3000
     volumes:
@@ -52,6 +55,10 @@ services:
       - loki-data:/loki
       - ./loki/config.yml:/etc/loki/config.yml
     # Loki removed busybox from the image, so it can't send a health check
+
+secrets:
+  smtp_password:
+    file: ./secrets/smtp_password
 
 volumes:
   prometheus-data:
