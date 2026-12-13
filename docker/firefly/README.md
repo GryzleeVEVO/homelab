@@ -16,6 +16,7 @@ No tags exist for this project.
 ## Variables
 
 - `version_tags`: Dictionary with the versions for each service.
+- `firefly_url`: Full URL Firefly III is served from.
 - `firefly_app_key`: Firefly III encryption key. Must stay the same for the
     life of the database.
 - `firefly_static_cron_token`: Token used by the cron container to trigger

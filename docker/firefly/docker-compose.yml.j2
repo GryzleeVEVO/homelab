@@ -17,7 +17,7 @@ services:
     environment:
       APP_KEY_FILE: /run/secrets/app_key
       STATIC_CRON_TOKEN_FILE: /run/secrets/static_cron_token
-      APP_URL: http://192.168.1.13:8300
+      APP_URL: {{ firefly_url }}
       TRUSTED_PROXIES: "**"
       TZ: Europe/Madrid
       DEFAULT_LANGUAGE: es_ES
