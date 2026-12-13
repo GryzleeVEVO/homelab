@@ -1,0 +1,190 @@
+// {{ ansible_managed }}
+
+// --- Docker log parsing ---
+//
+// Per app: join multi-line entries, then extract `level` from a known position.
+// `level` is sent as structured metadata; Loki normalises it (INF, Warning,
+// WRN... -> info, warn...) and uses it as `detected_level`.
+//
+// Apps not matched here get no `level`; Loki guesses from the text instead.
+loki.process "docker_parse" {
+
+  // .NET apps
+
+  // *arrs: [Info] ...
+  stage.match {
+    selector = `{service_name=~"radarr|sonarr|lidarr|prowlarr"}`
+
+    stage.multiline {
+      firstline     = `^\[(Trace|Debug|Info|Warn|Error|Fatal)\]`
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\[(?P<level>[A-Za-z]+)\]`
+    }
+  }
+
+  // Jellyfin: [15:41:34] [INF] ...
+  stage.match {
+    selector = `{service_name="jellyfin"}`
+
+    stage.multiline {
+      firstline     = `^\[\d{2}:\d{2}:\d{2}\] \[[A-Z]{3}\]`
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\[[\d:]+\] \[(?P<level>[A-Z]{3})\]`
+    }
+  }
+
+  // Flaresolverr: 2026-12-04 09:10:54 ERROR ...
+  stage.match {
+    selector = `{service_name="flaresolverr"}`
+
+    stage.multiline {
+      firstline     = `^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} `
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\S+ \S+ (?P<level>[A-Z]+)`
+    }
+  }
+
+  // Immich: [Nest] 7  - 12/09/2026, 2:28:08 PM   ERROR [...] ...
+  stage.match {
+    selector = `{container="immich"}`
+
+    stage.decolorize {}
+
+    stage.multiline {
+      firstline     = `^\[Nest\]`
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\[Nest\] \d+\s+- [^\[]*?(?P<level>[A-Z]+) \[`
+    }
+  }
+
+  // Immich ML: [12/11/26 13:18:01] INFO     ...
+  stage.match {
+    selector = `{container="immich-machine-learning"}`
+
+    stage.decolorize {}
+
+    stage.multiline {
+      firstline     = `^\[\d{2}/\d{2}/\d{2} `
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\[[^\]]+\]\s+(?P<level>[A-Z]+)\s`
+    }
+  }
+
+  // Paperless: [2026-12-12 10:00:00,123] [INFO] [paperless.x] ...
+  stage.match {
+    selector = `{container="paperless-ngx"}`
+
+    stage.multiline {
+      firstline     = `^\[\d{4}-\d{2}-\d{2} `
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\[[^\]]+\] \[(?P<level>[A-Z]+)\]`
+    }
+  }
+
+  // Forgejo: 2026/12/12 10:00:00 routers/init.go:123:GlobalInit() [I] ...
+  stage.match {
+    selector = `{container="forgejo"}`
+
+    stage.regex {
+      expression = `^\S+ \S+ \S+ \[(?P<level>[TDIWEF])\]`
+    }
+  }
+
+  // Postgres: 2026-12-11 13:17:53.341 UTC [1] LOG:  ...
+  stage.match {
+    selector = `{container=~".+-db"}`
+
+    stage.multiline {
+      firstline     = `^\S+ \S+ \S+ \[[^\]]+\] (DEBUG\d|LOG|INFO|NOTICE|WARNING|ERROR|FATAL|PANIC):`
+      max_wait_time = "3s"
+    }
+
+    stage.regex {
+      expression = `^\S+ \S+ \S+ \[[^\]]+\] (?P<level>[A-Z]+)\d?:`
+    }
+  }
+
+  // Redis/Valkey: 1:M 11 Dec 2026 13:17:51.834 * ...
+  stage.match {
+    selector = `{container=~".+-(redis|broker)"}`
+
+    stage.regex {
+      expression = `^\d+:[A-Z] \d+ \S+ \d+ \S+ (?P<level>[.\-*#]) `
+    }
+  }
+
+  // Pi-hole: 2026-12-11 13:17:58.874 UTC [53/T57] INFO: ...
+  stage.match {
+    selector = `{container="pihole"}`
+
+    stage.regex {
+      expression = `^\S+ \S+ \S+ \[[^\]]+\] (?P<level>[A-Z]+):`
+    }
+  }
+
+  // Apache (Nextcloud): [Fri Dec 11 13:17:55.773268 2026] [core:notice] ...
+  stage.match {
+    selector = `{container="nextcloud"}`
+
+    stage.regex {
+      expression = `^\[[^\]]+\] \[[^:\]]*:(?P<level>[a-z]+)\d?\]`
+    }
+  }
+
+  // Socket proxy (HAProxy): ... proxy docker/socket 0/0/0/2/2 200 8021 ...
+  stage.match {
+    selector = `{container="socket-proxy"}`
+
+    stage.regex {
+      expression = `^\[(?P<level>[A-Z]+)\]`
+    }
+
+    stage.regex {
+      expression = `^\S+ \[[^\]]+\] \S+ \S+ \S+ (?P<status>\d)\d\d `
+    }
+
+    stage.template {
+      source   = "level"
+      template = {% raw %}`{{ if .status }}{{ if eq .status "5" }}error{{ else if eq .status "4" }}warn{{ else }}info{{ end }}{{ else if .Value }}{{ .Value }}{{ end }}`{% endraw %}
+    }
+  }
+
+  // logfmt: level=warn msg="..."
+  stage.match {
+    selector = `{service_name=~"grafana|loki|prometheus|navidrome|registry"}`
+
+    stage.logfmt {
+      mapping = { "level" = "" }
+    }
+  }
+
+  // Map levels Loki doesn't recognise. An empty result drops `level`
+  stage.template {
+    source   = "level"
+    template = {% raw %}`{{ if .Value }}{{ $l := ToLower .Value }}{{ if eq $l "log" "notice" "*" "i" }}info{{ else if eq $l "." "-" "verbose" "d" "t" }}debug{{ else if eq $l "#" "w" }}warn{{ else if eq $l "e" }}error{{ else if eq $l "panic" "crit" "alert" "emerg" "f" }}critical{{ else }}{{ $l }}{{ end }}{{ end }}`{% endraw %}
+  }
+
+  stage.structured_metadata {
+    values = { "level" = "" }
+  }
+
+  forward_to = [loki.process.static_labels.receiver]
+}

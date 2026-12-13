@@ -1,0 +1,52 @@
+// {{ ansible_managed }}
+
+// Setup
+loki.source.docker "docker_logs" {
+  host       = "{{ alloy_docker_host }}"
+
+  targets    = discovery.relabel.docker_labels.output
+  forward_to = [loki.process.docker_parse.receiver]
+}
+
+// Set up container discovery
+discovery.docker "containers" {
+  host             = "{{ alloy_docker_host }}"
+
+  refresh_interval = "30s"
+}
+
+// Create labels for Docker services
+discovery.relabel "docker_labels" {
+  targets = discovery.docker.containers.targets
+
+  // Container name
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  // Docker Compose service name. Defaults to container name if not available
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "service_name"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "(.+)"
+    target_label  = "service_name"
+  }
+
+  // Compose project
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "docker"
+  }
+}

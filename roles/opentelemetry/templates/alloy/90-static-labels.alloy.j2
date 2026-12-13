@@ -1,0 +1,12 @@
+// {{ ansible_managed }}
+
+// Add common labels before sending to Loki.
+loki.process "static_labels" {
+  stage.static_labels {
+    values = {
+      nodename = constants.hostname,
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
